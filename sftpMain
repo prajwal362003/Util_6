@@ -1,0 +1,113 @@
+package com.sftp.main;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.text.SimpleDateFormat;
+import java.util.Arrays;
+import java.util.Date;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.Logger;
+
+import com.sftp.utils.DMSProperties;
+import com.sftp.utils.Utils;
+
+
+public class sftpMain {
+	private final static Logger log = (Logger) LogManager.getLogger(sftpMain.class);
+
+//	final static String inputFolder = DMSProperties.getInstance().getProperty("WebFilesPath");
+	final static String rootFolder = DMSProperties.getInstance().getProperty("source.root.folder");
+	final static String bkpRootFolder = DMSProperties.getInstance().getProperty("Bkp.root.folder");
+
+	public static void main(String[] args) {
+		String[] lcpcList = null  ;//= new String[];
+
+		if(args.length>0&&!args[0].trim().isEmpty()) {
+			lcpcList=new String[] {args[0].trim()};
+
+		}else if(args.length==0) {
+			 String allLCPC=DMSProperties.getInstance().getProperty("Lcpc.list");
+			 if(allLCPC!=null&&!allLCPC.trim().isEmpty()) {
+				 lcpcList=allLCPC.split(",");
+			 }else {
+				 lcpcList=new String[0];
+				 log.error("Not found any LCPC list");
+			 }
+		}
+
+		
+		log.info("Lcpc list : "+Arrays.toString(lcpcList));
+		String startTime = new SimpleDateFormat("HH:mm:ss").format(new Date());
+
+		for(String lcpc:lcpcList) {
+			String sourceFolder=rootFolder+"/"+lcpc;
+			String bkpFolder=bkpRootFolder+"/"+lcpc;
+
+			log.info("Input path : "+sourceFolder);
+
+			File InputFolderList = new File(sourceFolder.toString()); 
+
+			File bkpFolderDir = new File(bkpFolder.toString()); 
+			if(!bkpFolderDir.exists()) {
+				bkpFolderDir.mkdirs();
+			}
+
+			String[] ZIP = InputFolderList.list();
+			log.info("Iterating ZIP folders..........." + ZIP.length);
+
+			for (String ZipName : ZIP) {
+				log.info("inside LOOP for ZIP " + ZipName);
+
+				boolean response = Utils.REP_SFTPfile(ZipName,sourceFolder,lcpc);
+				log.info("result of transfer file ::" + response);
+
+				if (response) {
+					File file = new File(sourceFolder + "/" + ZipName);
+					File bkpFile = new File(bkpFolderDir + "/" + ZipName);
+					try {
+						Files.copy(file.toPath(), bkpFile.toPath(),StandardCopyOption.REPLACE_EXISTING);
+						log.info("Push to bkp :  " + bkpFile.getAbsolutePath());
+
+						boolean result = Filedelete(file);
+						log.info("result of delete file ::" + result);
+
+						if (result) {
+							log.info(" file deleted from backup ..... ");
+						} else {
+							log.info(" file not deleted from backup ..... ");
+						}
+					}catch(Exception e) {
+						log.info(" Exception  :  "+e.getMessage());
+					}
+				} else {
+					log.info("file transfer fail from  " + sourceFolder);
+				}
+
+			}
+
+		}
+		log.info("Response file sent .................");
+
+
+		System.out.println("Start Time :: " + startTime + " ************ before SFTP Time :: "
+				+ new SimpleDateFormat("HH:mm:ss").format(new Date()));
+
+		log.info("Start Time :: " + startTime + " ************ before SFTP Time :: "
+				+ new SimpleDateFormat("HH:mm:ss").format(new Date()));
+	}
+
+	public static boolean Filedelete(File file) {
+		boolean res = false;
+		try {
+			res = file.delete();
+		} catch (Exception e) {
+
+			res = false;
+		}
+
+		return res;
+	}
+
+}
