@@ -1,0 +1,210 @@
+/*package com.sftp.utils;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.Logger;
+	
+	
+
+
+public class DMSProperties {
+
+    private final static Logger log = (Logger) LogManager.getLogger(DMSProperties.class);
+
+    private static final String PROPERTY_FILE = "/REKYC/UTIL_3/PROPERTIES/SftpPush.properties";
+
+    private static DMSProperties instance = new DMSProperties();
+    private String propertyValue = null;
+    Properties prop;
+    InputStream bisCM = null;
+
+    private DMSProperties() {
+        loadProperties();
+    }
+
+    @Override
+    protected void finalize() throws Throwable {
+        super.finalize();
+        unloadProperties();
+    }
+
+    private void unloadProperties() {
+        log.info("Entering method.");
+        try {
+            if (bisCM != null) {
+                bisCM.close();
+            }
+        } catch (Exception e) {
+            log.error("Exception in unloadProperties(): " + e.getLocalizedMessage());
+        }
+        log.info("Exiting method.");
+    }
+
+    private void loadProperties() {
+        log.info("loading properties");
+        File f = new File(PROPERTY_FILE);
+        if (!f.exists()) {
+            log.error("Property file NOT FOUND at: " + f.getAbsolutePath());
+            throw new RuntimeException("Property file not found: " + PROPERTY_FILE);
+        }
+        try {
+            bisCM = new FileInputStream(PROPERTY_FILE);
+        } catch (FileNotFoundException e) {
+            log.error("FileNotFoundException: " + e.getLocalizedMessage(), e);
+            throw new RuntimeException("Cannot open property file: " + PROPERTY_FILE, e);
+        }
+        prop = new Properties();
+        try {
+            prop.load(bisCM);
+        } catch (IOException e) {
+            log.error("IOException loading properties: " + e.getLocalizedMessage(), e);
+            throw new RuntimeException("Failed to load properties", e);
+        }
+        log.info("loading completed");
+    }
+
+    public String getProperty(String key) {
+        propertyValue = prop.getProperty(key);
+        if (null == propertyValue) {
+            throw new RuntimeException("Missing the value of the key " + key + " in .properties file");
+        }
+        return propertyValue;
+    }
+
+    public static DMSProperties getInstance() {
+        if (instance == null) {
+            instance = new DMSProperties();
+        }
+        return instance;
+    }
+}   */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+package com.sftp.utils;
+
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Properties;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.Logger;
+
+public class DMSProperties {
+
+	private final static Logger log = (Logger) LogManager.getLogger(DMSProperties.class);
+
+	// private static final String PROPERTY_FILE = "/REKYC/UTIL_6/PROPERTIES/SftpPush.properties";
+	// private static final String PROPERTY_FILE = "/REKYC/UTIL_3_SFTP_PUSH/PROPERTY/SftpPush.properties";
+	 private static final String PROPERTY_FILE = "/REKYC/UTIL_3/PROPERTIES/SftpPush.properties";
+
+
+	private static DMSProperties instance = new DMSProperties();
+	private String propertyValue = null;
+	Properties prop;
+	InputStream bisCM = null;
+
+	private DMSProperties() {
+
+		loadProperties();
+	}
+
+	@Override
+	protected void finalize() throws Throwable {
+		super.finalize();
+		unloadProperties();
+	}
+
+	private void unloadProperties() {
+
+		log.info("Entering method.");
+
+		try {
+			bisCM.close();
+		}
+
+		catch (RuntimeException e) {
+			log.error("RuntimeException in unloadProperties() method in DMSProperties");
+			log.info(e.getLocalizedMessage());
+		}
+
+		catch (Exception e) {
+			log.error("Exception in unloadProperties() method in DMSProperties");
+			log.info(e.getLocalizedMessage());
+		}
+
+		log.info("Exiting method.");
+	}
+
+	private void loadProperties() {
+
+		log.info("loading properties");
+		try {
+			bisCM = new FileInputStream(PROPERTY_FILE);
+		} catch (FileNotFoundException e) {
+			log.info("FileNotFoundException....................");
+
+			log.info(e.getLocalizedMessage());
+		}
+		prop = new Properties();
+
+		try {
+			prop.load(bisCM);
+		} catch (IOException e) {
+			System.out.println("Property file is missing");
+			log.info("IOException");
+			log.info(e.getLocalizedMessage());
+		}
+		log.info("loading completed");
+
+	}
+
+	public String getProperty(String key) {
+		propertyValue = prop.getProperty(key);
+
+		if (null == propertyValue) {
+			throw new RuntimeException("Missing the value of the key " + key + " in .properties file");
+		}
+		return propertyValue;
+
+	}
+
+	public static DMSProperties getInstance() {
+		if (instance == null) {
+			instance = new DMSProperties();
+		}
+		return instance;
+	}
+}
