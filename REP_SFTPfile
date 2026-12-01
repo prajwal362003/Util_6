@@ -1,0 +1,156 @@
+package com.sftp.utils;
+
+import java.util.Properties;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.core.Logger;
+
+import com.jcraft.jsch.Channel;
+import com.jcraft.jsch.ChannelSftp;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.JSchException;
+import com.jcraft.jsch.Session;
+
+public class Utils {
+
+	private final static Logger log = (Logger) LogManager.getLogger(Utils.class);
+	
+	static String SFTP_DEST_IP = DMSProperties.getInstance().getProperty("DEST_IP");
+	static int PORT = Integer.parseInt(DMSProperties.getInstance().getProperty("DEST_PORT"));
+	static String SFTP_USER = DMSProperties.getInstance().getProperty("DEST_USER");
+	static String SFTP_PASS = DMSProperties.getInstance().getProperty("DEST_PASS");
+	//static String SFTP_DIR = DMSProperties.getInstance().getProperty("DEST_DIR"); // 
+	static String SFTPDIR = DMSProperties.getInstance().getProperty("dest.root.folder");
+	static String OutputFold = DMSProperties.getInstance().getProperty("dest.prefix");// 
+
+	
+	public static boolean REP_SFTPfile(String zip, String inputPath, String lcpcCode) {
+	    Session session = null;
+	    Channel channel = null;
+	    ChannelSftp sftpchannel = null;
+	    JSch jSch = new JSch();
+
+	    try {
+	        log.info("inside sftp method : ");
+	        String sftpDest = SFTPDIR + "/" + lcpcCode + "/" + OutputFold;
+	        log.info("SFTP_DIR : " + sftpDest);
+
+	        session = jSch.getSession(SFTP_USER, SFTP_DEST_IP, PORT);
+	        session.setPassword(SFTP_PASS);
+
+	        Properties config = new Properties();
+	        config.put("StrictHostKeyChecking", "no");
+	        session.setConfig(config);
+
+	        // FIX 1: Set a connect timeout (e.g., 30 seconds)
+	        session.setTimeout(30000);
+	        session.connect(30000);  //  pass explicit timeout to connect()
+	        log.info("Session Connected...............");
+
+	        channel = session.openChannel("sftp");
+	        //  FIX 2: Set channel connect timeout
+	        channel.connect(30000);
+	        log.info("Channel Connected...............");
+
+	        sftpchannel = (ChannelSftp) channel;
+	        log.info(" sftpchannel ...............to " + sftpchannel.pwd());
+
+	        sftpchannel.lcd(inputPath);
+	        log.info(" sftpchannel ..after.............to " + sftpchannel.pwd());
+
+	        sftpchannel.put(zip, sftpDest);
+	        log.info("Transfered Successfully ...............to " + SFTP_DEST_IP);
+	        return true;
+
+	    } catch (JSchException e) {
+	        log.error("JSchException: " + e.getMessage(), e);
+	        return false;
+	    } catch (Exception e) {
+	        log.error("SftpException: " + e.getMessage(), e);
+	        return false;
+	    } finally {
+	        //  FIX 3: Null-check before disconnecting
+	        if (sftpchannel != null) sftpchannel.exit();
+	        if (channel != null) channel.disconnect();
+	        if (session != null) session.disconnect();
+	    }
+	}   
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	/*public static boolean REP_SFTPfile(String zip, String inputPath,String lcpcCode) {
+
+		Session session = null;
+		Channel channel = null;
+		ChannelSftp sftpchannel = null;
+		JSch jSch = new JSch();
+
+		try {
+			log.info("inside sftp method : ");
+		//	String temp = DMSProperties.getInstance().getProperty("WebFilesPath");
+			
+			String sftpDest=SFTPDIR+"/"+lcpcCode+"/"+OutputFold;
+
+			log.info("SFTP_DIR : " + sftpDest);
+
+			System.out.println("Preparing files Destination info for SFTP : " + zip);
+			log.info("Preparing files Destination info for SFTP : " + zip);
+
+			session = jSch.getSession(SFTP_USER, SFTP_DEST_IP, PORT);
+			session.setPassword(SFTP_PASS);
+
+			Properties config = new Properties();
+			config.put("StrictHostKeyChecking", "no");
+			session.setConfig(config);
+
+			session.connect();
+			log.info("Session Connected...............");
+
+			channel = session.openChannel("sftp");
+			channel.connect();
+			log.info("Channel Connected...............");
+
+			sftpchannel = (ChannelSftp) channel;
+			log.info(" sftpchannel ...............to " + sftpchannel.pwd());
+
+			//sftpchannel.lcd(temp);
+			sftpchannel.lcd(inputPath);
+			log.info(" sftpchannel ..after.............to " + sftpchannel.pwd());
+
+			//sftpchannel.put(zip, SFTP_DIR);
+			sftpchannel.put(zip, sftpDest);
+			log.info(" Transfered Successfully ...............to " + SFTP_DEST_IP);
+
+			System.out.println("File Transfered Successfully ...............to " + SFTP_DEST_IP);
+			return true;
+
+		} catch (JSchException e) {
+			e.printStackTrace();
+			log.info("JSchException");
+			return false;
+		} catch (Exception e) {
+			e.printStackTrace();
+			log.info("SftpException");
+			return false;
+		} finally {
+			sftpchannel.exit();
+			channel.disconnect();
+			session.disconnect();
+		}
+
+	}*/
+
+}
