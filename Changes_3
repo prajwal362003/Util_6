@@ -1,0 +1,102 @@
+There are 4 edits in 3 files. For each one, find the text in the left column and replace it with the text in the right column.
+
+EDIT 1: SftpPush.properties
+
+ADD this new line at the end of the file:
+
+manifest.dest.folder=/put/your/manifest/destination/path
+
+EDIT 2: Utils.java (the file named REP_SFTPfile)
+
+Step 2A. Find this line:
+
+	static String OutputFold = DMSProperties.getInstance().getProperty("dest.prefix");//
+
+Add this new line right below it:
+
+	static String MANIFEST_DEST = DMSProperties.getInstance().getProperty("manifest.dest.folder");
+
+Step 2B. Find this block (the start of the first, active REP_SFTPfile method, around lines 27 to 36):
+
+	public static boolean REP_SFTPfile(String zip, String inputPath, String lcpcCode) {
+	    Session session = null;
+	    Channel channel = null;
+	    ChannelSftp sftpchannel = null;
+	    JSch jSch = new JSch();
+
+	    try {
+	        log.info("inside sftp method : ");
+	        String sftpDest = SFTPDIR + "/" + lcpcCode + "/" + OutputFold;
+	        log.info("SFTP_DIR : " + sftpDest);
+
+Replace it with:
+
+	public static boolean REP_SFTPfile(String zip, String inputPath, String lcpcCode) {
+	    String sftpDest = SFTPDIR + "/" + lcpcCode + "/" + OutputFold;
+	    return sftpUpload(zip, inputPath, sftpDest);
+	}
+
+	public static boolean REP_SFTPManifest(String file, String inputPath) {
+	    return sftpUpload(file, inputPath, MANIFEST_DEST);
+	}
+
+	private static boolean sftpUpload(String zip, String inputPath, String sftpDest) {
+	    Session session = null;
+	    Channel channel = null;
+	    ChannelSftp sftpchannel = null;
+	    JSch jSch = new JSch();
+
+	    try {
+	        log.info("inside sftp method : ");
+	        log.info("SFTP_DIR : " + sftpDest);
+
+Don't touch anything below this block in that method.
+
+EDIT 3: sftpMain.java, change the manifest call
+
+Find this line (in main, after the LCPC loop):
+
+sendExtraFiles(manifestSourceFolder, lcpcList, "MANIFEST_FILE");
+
+Replace it with:
+
+sendManifestFiles(manifestSourceFolder, "MANIFEST_FILE");
+
+EDIT 4: sftpMain.java, add the new method
+
+Paste this whole method inside the class, just below the sendExtraFiles method:
+
+	private static void sendManifestFiles(String srcFolder, String bkpSubFolder) {
+		log.info("Checking manifest files in : " + srcFolder);
+
+		File[] files = new File(srcFolder).listFiles(File::isFile);
+		if (files == null || files.length == 0) {
+			log.error("No manifest files found in " + srcFolder);
+			return;
+		}
+
+		File bkpDir = new File(bkpRootFolder + "/" + bkpSubFolder);
+		if (!bkpDir.exists()) {
+			bkpDir.mkdirs();
+		}
+
+		for (File f : files) {
+			boolean ok = Utils.REP_SFTPManifest(f.getName(), srcFolder);
+			log.info("Manifest transfer " + f.getName() + " :: " + ok);
+
+			if (ok) {
+				try {
+					File bkpFile = new File(bkpDir, f.getName());
+					Files.copy(f.toPath(), bkpFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+					log.info("Push to bkp : " + bkpFile.getAbsolutePath());
+					log.info("result of delete file :: " + Filedelete(f));
+				} catch (Exception e) {
+					log.error("Backup/delete failed for " + f.getName() + " : " + e.getMessage());
+				}
+			} else {
+				log.error("Manifest not sent, kept in source : " + f.getName());
+			}
+		}
+	}
+
+Result: zip and CBS files still go to the old destination. The manifest goes to the path in manifest.dest.folder. No other file needs changes.
